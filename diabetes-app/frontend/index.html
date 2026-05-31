@@ -6,218 +6,276 @@
   <title>Prediksi Diabetes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="app.js" defer></script>
+  <style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+    .pulse-ring { animation: pulse-ring 1.5s ease-out infinite; }
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+    .spin-slow { animation: spin-slow 2s linear infinite; }
+    @keyframes fade-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .fade-in { animation: fade-in 0.4s ease forwards; }
+  </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-10 px-4">
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
 
-  <div class="max-w-2xl mx-auto">
+<!-- ── Loading Overlay ── -->
+<div id="loading-overlay" class="hidden fixed inset-0 bg-indigo-900/70 backdrop-blur-sm z-50 flex flex-col items-center justify-center gap-6">
+  <div class="relative flex items-center justify-center w-24 h-24">
+    <div class="pulse-ring absolute w-16 h-16 rounded-full bg-indigo-400 opacity-75"></div>
+    <div class="spin-slow w-16 h-16 rounded-full border-4 border-white border-t-indigo-300"></div>
+    <span class="absolute text-2xl">🧬</span>
+  </div>
+  <div class="text-center">
+    <p id="loading-text" class="text-white text-lg font-semibold"></p>
+    <p class="text-indigo-200 text-sm mt-1">Mohon tunggu sebentar...</p>
+  </div>
+</div>
 
-    <!-- Header -->
-    <div class="text-center mb-8 relative">
-      <h1 class="text-3xl font-bold text-indigo-700">🩺 Prediksi Diabetes</h1>
-      <p class="text-gray-500 mt-1">Masukkan data medis untuk mengetahui risiko diabetes</p>
-      <!-- FAQ Button -->
+<!-- ── Main ── -->
+<div class="max-w-2xl mx-auto px-4 py-8">
+
+  <!-- Header -->
+  <div class="text-center mb-6 relative">
+    <h1 class="text-2xl sm:text-3xl font-bold text-indigo-700">🩺 Prediksi Diabetes</h1>
+    <p class="text-gray-500 mt-1 text-sm">Masukkan data medis untuk mengetahui risiko diabetes</p>
+    <!-- Top buttons -->
+    <div class="flex justify-center gap-2 mt-3">
       <button onclick="openFaq()"
-        class="absolute right-0 top-0 bg-white border border-indigo-200 text-indigo-600 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm hover:bg-indigo-50 transition">
+        class="bg-white border border-indigo-200 text-indigo-600 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm hover:bg-indigo-50 transition">
         ❓ FAQ
       </button>
+      <button onclick="openAbout()"
+        class="bg-white border border-indigo-200 text-indigo-600 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm hover:bg-indigo-50 transition">
+        📖 About
+      </button>
     </div>
+  </div>
 
-    <!-- Mode Switch -->
-    <div class="flex items-center justify-center gap-4 mb-6">
-      <span class="text-sm font-medium text-gray-600">Mode:</span>
-      <div class="flex bg-white rounded-full shadow-inner p-1 border border-gray-200">
-        <button id="btn-basic"
-          class="px-5 py-1.5 rounded-full text-sm font-semibold transition-all bg-indigo-600 text-white"
-          onclick="setMode('basic')">Basic</button>
-        <button id="btn-advance"
-          class="px-5 py-1.5 rounded-full text-sm font-semibold transition-all text-gray-500"
-          onclick="setMode('advance')">Advance</button>
-      </div>
+  <!-- Mode Switch -->
+  <div class="flex items-center justify-center gap-3 mb-5">
+    <span class="text-sm font-medium text-gray-600">Mode:</span>
+    <div class="flex bg-white rounded-full shadow-inner p-1 border border-gray-200">
+      <button id="btn-basic" class="px-5 py-1.5 rounded-full text-sm font-semibold transition-all bg-indigo-600 text-white" onclick="setMode('basic')">Basic</button>
+      <button id="btn-advance" class="px-5 py-1.5 rounded-full text-sm font-semibold transition-all text-gray-500" onclick="setMode('advance')">Advance</button>
     </div>
+  </div>
 
-    <!-- Model Selector (advance only) -->
-    <div id="model-selector" class="hidden mb-4">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Model</label>
-      <select id="model-choice"
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
-        <option value="svm">SVM (Support Vector Machine)</option>
-        <option value="knn">KNN (K-Nearest Neighbors)</option>
-        <option value="decision_tree">Decision Tree</option>
-        <option value="mlp">MLP (Neural Network)</option>
-      </select>
-    </div>
+  <!-- Model Selector -->
+  <div id="model-selector" class="hidden mb-4">
+    <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Model</label>
+    <select id="model-choice" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+      <option value="svm">SVM (Support Vector Machine)</option>
+      <option value="knn">KNN (K-Nearest Neighbors)</option>
+      <option value="decision_tree">Decision Tree</option>
+      <option value="mlp">MLP (Neural Network)</option>
+    </select>
+  </div>
 
-    <!-- Form -->
-    <div class="bg-white rounded-2xl shadow-md p-6">
-      <form id="predict-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <!-- Form Card -->
+  <div class="bg-white rounded-2xl shadow-md p-5">
+    <form id="predict-form">
+      <!-- Mobile: 1 col, SM+: 2 col grid -->
+      <div class="grid grid-cols-2 gap-3">
+
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Pregnancies <span class="text-gray-400 font-normal">(jumlah kehamilan)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Pregnancies</label>
           <input type="number" id="pregnancies" min="0" max="20" placeholder="0"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">Jumlah kehamilan</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Glucose <span class="text-gray-400 font-normal">(mg/dL)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Glucose</label>
           <input type="number" id="glucose" min="1" placeholder="120"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">mg/dL</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Blood Pressure <span class="text-gray-400 font-normal">(mmHg)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Blood Pressure</label>
           <input type="number" id="blood_pressure" min="1" placeholder="70"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">mmHg</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Skin Thickness <span class="text-gray-400 font-normal">(mm)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Skin Thickness</label>
           <input type="number" id="skin_thickness" min="0" placeholder="20"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">mm</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Insulin <span class="text-gray-400 font-normal">(µU/mL)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Insulin</label>
           <input type="number" id="insulin" min="0" placeholder="80"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">µU/mL</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">BMI</label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">BMI</label>
           <input type="number" id="bmi" min="0.1" step="0.1" placeholder="25.0"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">kg/m²</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Diabetes Pedigree Function</label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Pedigree Function</label>
           <input type="number" id="diabetes_pedigree_function" min="0.001" step="0.001" placeholder="0.500"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">Riwayat keluarga</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Age <span class="text-gray-400 font-normal">(tahun)</span></label>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Age</label>
           <input type="number" id="age" min="1" placeholder="30"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
-        </div>
-        <div class="sm:col-span-2 mt-2">
-          <button type="submit"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-all text-sm">
-            🔍 Prediksi Sekarang
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Result -->
-    <div id="result-box" class="hidden mt-6 rounded-2xl shadow-md p-6 text-center transition-all">
-      <p id="result-label" class="text-2xl font-bold mb-1"></p>
-      <p id="result-model" class="text-sm text-gray-500"></p>
-      <p id="result-confidence" class="text-sm text-gray-400 mt-1"></p>
-    </div>
-
-    <!-- Error -->
-    <div id="error-box" class="hidden mt-4 bg-red-50 border border-red-200 text-red-600 rounded-xl p-4 text-sm text-center"></div>
-
-    <!-- History Section -->
-    <div class="mt-10">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold text-gray-700">Riwayat Prediksi</h2>
-        <button onclick="loadHistory()"
-          class="text-xs text-indigo-500 hover:underline">Refresh</button>
-      </div>
-
-      <!-- Filters -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <!-- Sort -->
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Urutan</label>
-          <select id="filter-sort" onchange="loadHistory()"
-            class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
-            <option value="desc">Terbaru</option>
-            <option value="asc">Terlama</option>
-          </select>
-        </div>
-        <!-- Filter hasil -->
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Hasil</label>
-          <select id="filter-result" onchange="loadHistory()"
-            class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
-            <option value="all">Semua</option>
-            <option value="1">Positif</option>
-            <option value="0">Negatif</option>
-          </select>
-        </div>
-        <!-- Per page -->
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Tampilkan</label>
-          <select id="filter-limit" onchange="loadHistory()"
-            class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
-            <option value="5">5</option>
-            <option value="10" selected>10</option>
-            <option value="20">20</option>
-            <option value="50">50</option>
-          </select>
-        </div>
-        <!-- Total info -->
-        <div class="flex items-end">
-          <p id="history-total" class="text-xs text-gray-400">— data</p>
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50" required />
+          <p class="text-xs text-gray-400 mt-0.5">Tahun</p>
         </div>
       </div>
-
-      <!-- History List -->
-      <div id="history-list" class="space-y-2 text-sm text-gray-600">
-        <p class="text-gray-400 text-center">Belum ada riwayat.</p>
-      </div>
-
-      <!-- Pagination -->
-      <div id="pagination" class="flex flex-wrap gap-2 mt-4 justify-center"></div>
-    </div>
-
+      <button type="submit"
+        class="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold py-3 rounded-xl transition-all text-sm shadow-md">
+        🔍 Prediksi Sekarang
+      </button>
+    </form>
   </div>
 
-  <!-- ── Modal: Detail Riwayat ── -->
-  <div id="modal-detail" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden px-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 relative">
-      <button onclick="closeModal('modal-detail')"
-        class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
-      <h3 class="text-lg font-bold text-gray-800 mb-4">Detail Prediksi</h3>
-      <div id="modal-detail-content" class="space-y-2 text-sm text-gray-700"></div>
-    </div>
+  <!-- Result -->
+  <div id="result-box" class="hidden mt-5 rounded-2xl shadow-md p-5 text-center fade-in">
+    <p id="result-label" class="text-2xl font-bold mb-1"></p>
+    <p id="result-model" class="text-sm text-gray-500"></p>
+    <p id="result-confidence" class="text-sm text-gray-400 mt-1"></p>
   </div>
 
-  <!-- ── Modal: FAQ ── -->
-  <div id="modal-faq" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden px-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 relative max-h-[85vh] overflow-y-auto">
-      <button onclick="closeModal('modal-faq')"
-        class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
-      <h3 class="text-lg font-bold text-gray-800 mb-4">❓ Panduan Pengisian Form</h3>
-      <div class="space-y-4 text-sm text-gray-700">
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Pregnancies (Jumlah Kehamilan)</p>
-          <p class="mt-1 text-gray-600">Berapa kali pernah hamil. Isi <strong>0</strong> jika belum pernah atau laki-laki. Rentang: 0–20.</p>
+  <!-- Error -->
+  <div id="error-box" class="hidden mt-4 bg-red-50 border border-red-200 text-red-600 rounded-xl p-4 text-sm text-center"></div>
+
+
+  <!-- History Section -->
+  <div class="mt-8">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base font-semibold text-gray-700">Riwayat Prediksi</h2>
+      <button onclick="loadHistory()" class="text-xs text-indigo-500 hover:underline">Refresh</button>
+    </div>
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Urutan</label>
+        <select id="filter-sort" onchange="loadHistory()" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="desc">Terbaru</option>
+          <option value="asc">Terlama</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Hasil</label>
+        <select id="filter-result" onchange="loadHistory()" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="all">Semua</option>
+          <option value="1">Positif</option>
+          <option value="0">Negatif</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Tampilkan</label>
+        <select id="filter-limit" onchange="loadHistory()" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <p id="history-total" class="text-xs text-gray-400">— data</p>
+      </div>
+    </div>
+    <div id="history-list" class="space-y-2 text-sm text-gray-600">
+      <p class="text-gray-400 text-center">Belum ada riwayat.</p>
+    </div>
+    <div id="pagination" class="flex flex-wrap gap-2 mt-4 justify-center"></div>
+  </div>
+</div>
+
+
+<!-- ── Modal: Detail Riwayat ── -->
+<div id="modal-detail" class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 hidden px-0 sm:px-4">
+  <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-md p-6 relative max-h-[85vh] overflow-y-auto">
+    <button onclick="closeModal('modal-detail')" class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
+    <h3 class="text-lg font-bold text-gray-800 mb-4">Detail Prediksi</h3>
+    <div id="modal-detail-content" class="space-y-2 text-sm text-gray-700"></div>
+  </div>
+</div>
+
+<!-- ── Modal: FAQ ── -->
+<div id="modal-faq" class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 hidden px-0 sm:px-4">
+  <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg p-6 relative max-h-[85vh] overflow-y-auto">
+    <button onclick="closeModal('modal-faq')" class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
+    <h3 class="text-lg font-bold text-gray-800 mb-4">❓ Panduan Pengisian Form</h3>
+    <div class="space-y-3 text-sm text-gray-700">
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Pregnancies</p><p class="mt-1 text-gray-600">Jumlah kehamilan. Isi <strong>0</strong> jika belum pernah atau laki-laki. Rentang: 0–20.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Glucose (mg/dL)</p><p class="mt-1 text-gray-600">Kadar glukosa plasma 2 jam setelah tes toleransi. Normal: 70–99. Diabetes: &gt;126.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Blood Pressure (mmHg)</p><p class="mt-1 text-gray-600">Tekanan darah diastolik. Normal: 60–80. Hipertensi: &gt;90.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Skin Thickness (mm)</p><p class="mt-1 text-gray-600">Ketebalan lipatan kulit trisep. Isi <strong>0</strong> jika tidak diketahui.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Insulin (µU/mL)</p><p class="mt-1 text-gray-600">Kadar insulin serum 2 jam. Normal: 16–166. Isi <strong>0</strong> jika tidak diketahui.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">BMI (kg/m²)</p><p class="mt-1 text-gray-600">Berat (kg) dibagi tinggi² (m). Normal: 18.5–24.9. Obesitas: &gt;30.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Diabetes Pedigree Function</p><p class="mt-1 text-gray-600">Skor riwayat diabetes keluarga. Semakin tinggi = riwayat lebih kuat. Rentang: 0.078–2.42.</p></div>
+      <div class="bg-indigo-50 rounded-xl p-3"><p class="font-semibold text-indigo-700">Age (tahun)</p><p class="mt-1 text-gray-600">Usia dalam tahun. Risiko diabetes meningkat seiring usia.</p></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Modal: About ── -->
+<div id="modal-about" class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 hidden px-0 sm:px-4">
+  <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg p-6 relative max-h-[85vh] overflow-y-auto">
+    <button onclick="closeModal('modal-about')" class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
+    <div class="text-center mb-5">
+      <div class="text-4xl mb-2">🩺</div>
+      <h3 class="text-xl font-bold text-gray-800">Prediksi Diabetes</h3>
+      <p class="text-sm text-indigo-600 font-medium mt-1">Tugas Besar Dasar Ilmu Data</p>
+    </div>
+    <div class="bg-indigo-50 rounded-xl p-4 text-sm text-gray-700 mb-4">
+      <p>Proyek ini dikerjakan untuk memenuhi mata kuliah <strong>Tugas Besar Dasar Ilmu Data</strong>. Sistem ini menggunakan algoritma Machine Learning untuk memprediksi risiko diabetes berdasarkan data medis pasien dari dataset Pima Indians Diabetes Database.</p>
+    </div>
+    <div class="space-y-3 text-sm">
+      <div class="bg-gray-50 rounded-xl p-4">
+        <p class="font-semibold text-gray-700 mb-2">🤖 Model yang Digunakan</p>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white rounded-lg p-2 text-center border border-gray-100"><p class="font-medium text-indigo-600">SVM</p><p class="text-xs text-gray-400">77.49% ⭐</p></div>
+          <div class="bg-white rounded-lg p-2 text-center border border-gray-100"><p class="font-medium text-indigo-600">Decision Tree</p><p class="text-xs text-gray-400">74.03%</p></div>
+          <div class="bg-white rounded-lg p-2 text-center border border-gray-100"><p class="font-medium text-indigo-600">KNN</p><p class="text-xs text-gray-400">71.86%</p></div>
+          <div class="bg-white rounded-lg p-2 text-center border border-gray-100"><p class="font-medium text-indigo-600">MLP</p><p class="text-xs text-gray-400">71.86%</p></div>
         </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Glucose (Kadar Glukosa)</p>
-          <p class="mt-1 text-gray-600">Kadar glukosa plasma 2 jam setelah tes toleransi glukosa oral (mg/dL). Normal: 70–99. Diabetes: &gt;126.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Blood Pressure (Tekanan Darah)</p>
-          <p class="mt-1 text-gray-600">Tekanan darah diastolik (mmHg). Normal: 60–80. Hipertensi: &gt;90.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Skin Thickness (Ketebalan Kulit)</p>
-          <p class="mt-1 text-gray-600">Ketebalan lipatan kulit trisep (mm). Digunakan untuk memperkirakan lemak tubuh. Isi <strong>0</strong> jika tidak diketahui.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Insulin</p>
-          <p class="mt-1 text-gray-600">Kadar insulin serum 2 jam (µU/mL). Normal: 16–166. Isi <strong>0</strong> jika tidak diketahui.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">BMI (Body Mass Index)</p>
-          <p class="mt-1 text-gray-600">Indeks massa tubuh = berat (kg) / tinggi² (m). Normal: 18.5–24.9. Obesitas: &gt;30.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Diabetes Pedigree Function</p>
-          <p class="mt-1 text-gray-600">Skor riwayat diabetes dalam keluarga. Semakin tinggi = riwayat keluarga lebih kuat. Rentang: 0.078–2.42.</p>
-        </div>
-        <div class="bg-indigo-50 rounded-xl p-3">
-          <p class="font-semibold text-indigo-700">Age (Usia)</p>
-          <p class="mt-1 text-gray-600">Usia dalam tahun. Risiko diabetes meningkat seiring bertambahnya usia.</p>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-4">
+        <p class="font-semibold text-gray-700 mb-3">🔗 Repository</p>
+        <a href="https://github.com/ShafnatFR/Dasildat" target="_blank"
+          class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-3 hover:border-indigo-300 hover:shadow-sm transition mb-2">
+          <span class="text-2xl">🐙</span>
+          <div>
+            <p class="font-medium text-gray-800 text-sm">GitHub</p>
+            <p class="text-xs text-gray-400">ShafnatFR/Dasildat</p>
+          </div>
+          <span class="ml-auto text-gray-300">→</span>
+        </a>
+        <a href="https://huggingface.co/spaces/Shafnat/PrediksidiabetesAPI" target="_blank"
+          class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-3 hover:border-indigo-300 hover:shadow-sm transition">
+          <span class="text-2xl">🤗</span>
+          <div>
+            <p class="font-medium text-gray-800 text-sm">Hugging Face Space</p>
+            <p class="text-xs text-gray-400">Shafnat/PrediksidiabetesAPI</p>
+          </div>
+          <span class="ml-auto text-gray-300">→</span>
+        </a>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-4">
+        <p class="font-semibold text-gray-700 mb-2">🛠️ Tech Stack</p>
+        <div class="flex flex-wrap gap-2">
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">FastAPI</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">scikit-learn</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">Supabase</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">Tailwind CSS</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">TypeScript</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">Hugging Face</span>
+          <span class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">Vercel</span>
         </div>
       </div>
     </div>
   </div>
+</div>
 
 </body>
 </html>

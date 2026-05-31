@@ -4,6 +4,34 @@ const API_BASE = "https://shafnat-prediksidiabetesapi.hf.space/api";
 let currentMode = "basic";
 let allRecords = [];
 let currentPage = 1;
+// ── Loading ────────────────────────────────────────────────────────────────
+const loadingMessages = [
+    "Mesin sedang meneliti data...",
+    "Menganalisis pola kesehatan...",
+    "Model AI sedang bekerja...",
+    "Menghitung probabilitas risiko...",
+    "Hampir selesai, sabar ya...",
+    "Memproses 8 parameter medis...",
+];
+let loadingInterval = null;
+function showLoading() {
+    const overlay = document.getElementById("loading-overlay");
+    const text = document.getElementById("loading-text");
+    let idx = 0;
+    text.textContent = loadingMessages[0];
+    overlay.classList.remove("hidden");
+    loadingInterval = window.setInterval(() => {
+        idx = (idx + 1) % loadingMessages.length;
+        text.textContent = loadingMessages[idx];
+    }, 1800);
+}
+function hideLoading() {
+    document.getElementById("loading-overlay").classList.add("hidden");
+    if (loadingInterval !== null) {
+        clearInterval(loadingInterval);
+        loadingInterval = null;
+    }
+}
 // ── Mode Switch ────────────────────────────────────────────────────────────
 function setMode(mode) {
     currentMode = mode;
@@ -35,6 +63,7 @@ async function submitPrediction(e) {
     const errorBox = document.getElementById("error-box");
     resultBox.classList.add("hidden");
     errorBox.classList.add("hidden");
+    showLoading();
     const body = {
         pregnancies: getInputValue("pregnancies"),
         glucose: getInputValue("glucose"),
@@ -60,11 +89,13 @@ async function submitPrediction(e) {
             throw new Error(err.detail || "Terjadi kesalahan pada server");
         }
         const data = await res.json();
+        hideLoading();
         showResult(data);
         currentPage = 1;
         loadHistory();
     }
     catch (err) {
+        hideLoading();
         const msg = err instanceof Error ? err.message : "Gagal terhubung ke server";
         errorBox.textContent = msg;
         errorBox.classList.remove("hidden");
@@ -209,12 +240,15 @@ function openDetail(r) {
 function openFaq() {
     document.getElementById("modal-faq").classList.remove("hidden");
 }
+function openAbout() {
+    document.getElementById("modal-about").classList.remove("hidden");
+}
 function closeModal(id) {
     document.getElementById(id).classList.add("hidden");
 }
 // Close modal on backdrop click
 document.addEventListener("click", (e) => {
-    ["modal-detail", "modal-faq"].forEach(id => {
+    ["modal-detail", "modal-faq", "modal-about"].forEach(id => {
         const modal = document.getElementById(id);
         if (e.target === modal)
             modal.classList.add("hidden");
