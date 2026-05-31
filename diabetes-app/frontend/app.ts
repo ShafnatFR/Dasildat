@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8000/api";
+const API_BASE = "https://shafnat-prediksidiabetesapi.hf.space/api";
 
 type Mode = "basic" | "advance";
 type ModelChoice = "svm" | "knn" | "decision_tree" | "mlp";
