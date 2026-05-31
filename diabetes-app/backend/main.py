@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.routes import predict, history
 
@@ -15,5 +14,6 @@ app.add_middleware(
 app.include_router(predict.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
 
-# Serve frontend static files
-app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")
+@app.get("/")
+def root():
+    return {"status": "ok", "message": "Diabetes Prediction API is running"}
